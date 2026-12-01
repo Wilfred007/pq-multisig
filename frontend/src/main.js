@@ -125,6 +125,7 @@ function toast(msg, err = false) {
 }
 
 function log(html, kind = '') {
+  document.querySelector('#log .empty-log')?.remove();
   const li = document.createElement('li');
   li.className = kind;
   li.innerHTML = `<span class="time">${new Date().toLocaleTimeString()}</span>${html}`;
@@ -233,7 +234,7 @@ async function renderWho() {
     ? `<span class="warn">no PQ key loaded</span> <button class="btn ghost sm" id="pq-file">Load key file</button>`
     : onchainHash && keccak256(a.pq.publicKey) === onchainHash
       ? `<span class="ok">ML-DSA-87 key ✓ matches on-chain hash</span>`
-      : `<span class="warn">PQ key loaded (not an owner key here)</span>`;
+      : onchainHash && onchainHash !== "0x0000000000000000000000000000000000000000000000000000000000000000" ? `<span class="warn">PQ key does not match the on-chain hash</span>` : `<span class="ok">ML-DSA-87 key loaded</span>`;
   const winLine = !win
     ? `<span class="warn">EVM window: unknown</span>`
     : win.live
@@ -253,7 +254,36 @@ async function setWallet(addr) {
   await refresh();
 }
 
-$('#wallet-load').addEventListener('click', () => setWallet($('#wallet-input').value.trim()));
+$('#wallet-load').addEventListener('click', async () => {
+  await setWallet($('#wallet-input').value.trim());
+  if (state.wallet) location.hash = '#treasury';
+});
+
+// ----------------------------------------------------------------- router
+
+const SCREENS = ['home', 'treasury', 'proposals', 'drill', 'activity'];
+function route() {
+  const name = SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.dataset.screen !== name));
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.screen === name));
+  $('#actbar').hidden = name === 'home';
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener('hashchange', route);
+
+function renderOwners() {
+  const box = $('#owners');
+  if (!state.info) return;
+  Promise.all(state.info.owners.map((o) => read('pqKeyHash', [o]))).then((hashes) => {
+    box.innerHTML = state.info.owners
+      .map((o, i) => {
+        const known = state.accounts.find((a) => a.address === o);
+        return `<div class="owner"><div><div class="n">${esc(known?.label || `Owner ${i + 1}`)}</div><div class="a">${o}</div></div>
+          <div class="h">ML-DSA-87 key hash<br>${short(hashes[i])}</div></div>`;
+      })
+      .join('');
+  });
+}
 $('#refresh').addEventListener('click', () => refresh());
 
 async function loadInfo() {
@@ -370,8 +400,11 @@ async function refresh() {
   try {
     await loadInfo();
     renderStats();
+    renderOwners();
     await loadProposals();
     renderProposals();
+    const open = state.proposals.filter((p) => !p.executed && !p.cancelled).length;
+    $('#nav-count').textContent = open || '';
     renderWho();
   } catch (e) {
     toast(`Could not read the multisig: ${explain(e).text}`, true);
@@ -612,14 +645,26 @@ $('#attack').addEventListener('click', async () => {
     sim('addOwner', ['0x000000000000000000000000000000000000dEaD', thiefHash]));
   const li = document.createElement('li');
   li.className = 'leak';
-  li.innerHTML = `Most the attacker can take today: small transfers up to the daily budget<span class="res">≈ ${qor(state.info.remaining)} of ${qor(state.info.balance)} QOR</span>`;
+  li.innerHTML = `Small transfers inside the daily budget still go through with ECDSA alone<span class="res">≈ ${qor(state.info.remaining)} QOR today, capped by design</span>`;
   out.append(li);
-  log('Q-Day drill finished: see results in the drill panel', 'ok');
+
+  const blocked = out.querySelectorAll('li.blocked').length;
+  const tried = blocked + out.querySelectorAll('li.leak').length - 1;
+  const bal = state.info.balance;
+  const take = state.info.remaining < bal ? state.info.remaining : bal;
+  const pct = bal > 0n ? Number((take * 10000n) / bal) / 100 : 0;
+  $('#drill-score').hidden = false;
+  $('#score-take').innerHTML = `<b>${qor(take)}</b> QOR`;
+  $('#score-of').textContent = `of ${qor(bal)} QOR in the treasury (${pct}%)`;
+  $('#score-bar').style.width = `${Math.max(pct, 1)}%`;
+  $('#score-blocked').innerHTML = `<b>${blocked}</b> / ${tried}`;
+  log(`Q-Day drill: ${blocked}/${tried} attack paths blocked, attacker capped at ${qor(take)} QOR today`, 'ok');
 });
 
 // ------------------------------------------------------------------- boot
 
 (async function boot() {
+  route();
   try {
     const id = await pub.getChainId();
     const n = $('#net');

@@ -17,7 +17,7 @@
     <canvas id="orb-b" class="orb orb-b" aria-hidden="true"></canvas>
 
     <header class="topbar">
-      <div class="brand">
+      <a class="brand" href="#home">
         <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
           <g fill="currentColor">
             <path d="M22 4h4l-1 14h-2z" /><path d="M22 44h4l-1-14h-2z" />
@@ -28,104 +28,172 @@
           </g>
         </svg>
         <span>LayiLabs</span>
-      </div>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#home" data-screen="home">Home</a>
+        <a href="#treasury" data-screen="treasury">Treasury</a>
+        <a href="#proposals" data-screen="proposals">Proposals<span class="count" id="nav-count"></span></a>
+        <a href="#drill" data-screen="drill">Q-Day drill</a>
+        <a href="#activity" data-screen="activity">Activity</a>
+      </nav>
       <div class="pill net" id="net">Connecting…</div>
     </header>
 
+    <div class="actbar glass" id="actbar">
+      <div class="seg" id="signers"></div>
+      <div class="who-meta" id="who-meta"></div>
+    </div>
+
     <main>
-      <section class="hero">
-        <h1><b>Quantum-safe</b> treasury.<br /><b>Multisig</b> that holds.</h1>
-        <p class="lede">
-          Everyday payments need the usual owner approvals. Anything large, any contract call and any change to
-          the wallet also needs an <b>ML-DSA-87</b> post-quantum signature, checked on QoreChain by
-          <code>pqcVerify</code>. A stolen ECDSA key alone can't drain it.
-        </p>
-      </section>
-
-      <section class="glass setup" id="setup">
-        <div class="field grow">
-          <label for="wallet-input">Multisig address</label>
-          <input id="wallet-input" placeholder="0x…" spellcheck="false" />
-        </div>
-        <button class="btn" id="wallet-load">Load</button>
-      </section>
-
-      <section class="glass whoami">
-        <div>
-          <div class="eyebrow">Acting as</div>
-          <div class="seg" id="signers"></div>
-        </div>
-        <div class="who-meta" id="who-meta"></div>
-      </section>
-
-      <section class="stats" id="stats"></section>
-
-      <section class="grid">
-        <div class="glass card">
-          <h2>New <b>proposal</b></h2>
-          <div class="seg small" id="kind-seg">
-            <button data-kind="send" class="on">Send QOR</button>
-            <button data-kind="call">Contract call</button>
-            <button data-kind="admin">Wallet settings</button>
-          </div>
-          <form id="propose-form" autocomplete="off">
-            <div class="kind kind-send">
-              <div class="field"><label>To</label><input name="to" placeholder="0x…" spellcheck="false" /></div>
-              <div class="field"><label>Amount (QOR)</label><input name="amount" placeholder="0.5" inputmode="decimal" /></div>
-            </div>
-            <div class="kind kind-call" hidden>
-              <div class="field"><label>Contract</label><input name="callTo" placeholder="0x…" spellcheck="false" /></div>
-              <div class="field"><label>Value (QOR)</label><input name="callValue" placeholder="0" inputmode="decimal" /></div>
-              <div class="field"><label>Calldata</label><input name="callData" placeholder="0x…" spellcheck="false" /></div>
-            </div>
-            <div class="kind kind-admin" hidden>
-              <div class="field">
-                <label>Change</label>
-                <select name="adminFn">
-                  <option value="setLimits">Set limits (small tx, daily)</option>
-                  <option value="changeThreshold">Change threshold</option>
-                  <option value="setTimelock">Set timelock (seconds)</option>
-                  <option value="addOwner">Add owner (address, PQ key hash)</option>
-                  <option value="removeOwner">Remove owner</option>
-                </select>
-              </div>
-              <div class="field"><label id="arg1-label">Small tx limit (QOR)</label><input name="arg1" spellcheck="false" /></div>
-              <div class="field" id="arg2-field"><label id="arg2-label">Daily limit (QOR)</label><input name="arg2" spellcheck="false" /></div>
-            </div>
-            <div class="tier-preview" id="tier-preview"></div>
-            <button class="btn primary" type="submit">Propose</button>
-          </form>
-        </div>
-
-        <div class="glass card">
-          <h2>Fund the <b>treasury</b></h2>
-          <p class="muted">Send QOR from the current account straight to the multisig.</p>
-          <form id="deposit-form" autocomplete="off">
-            <div class="field"><label>Amount (QOR)</label><input name="amount" placeholder="5" inputmode="decimal" /></div>
-            <button class="btn" type="submit">Deposit</button>
-          </form>
-
-          <h2 class="mt">Q-Day <b>drill</b></h2>
-          <p class="muted">
-            Plays an attacker holding <b>every owner's ECDSA key</b> but no ML-DSA key. Runs as
-            read-only simulations, so it costs nothing.
+      <!-- ============================================================ HOME -->
+      <section class="screen" data-screen="home">
+        <div class="hero">
+          <h1><b>Quantum-safe</b> treasury.<br /><b>Multisig</b> that holds.</h1>
+          <p class="lede">
+            Most multisigs trust ECDSA keys alone. On Q-Day those keys can be recovered. This treasury keeps
+            everyday payments simple and puts an <b>ML-DSA-87</b> post-quantum signature in front of everything
+            that matters, checked on QoreChain by <code>pqcVerify</code>.
           </p>
-          <button class="btn danger" id="attack">Run the attack</button>
+        </div>
+
+        <div class="tiers">
+          <div class="glass tier-card">
+            <span class="tier Small">Small</span>
+            <h3>Everyday <b>payments</b></h3>
+            <p>Plain QOR transfers up to the small limit, inside a daily budget.</p>
+            <div class="needs">2-of-3 ECDSA approvals</div>
+          </div>
+          <div class="glass tier-card">
+            <span class="tier Large">Large</span>
+            <h3>Big money <b>moves</b></h3>
+            <p>Larger transfers and <i>any</i> contract call: token transfers, approvals, swaps.</p>
+            <div class="needs">Approvals + <b>ML-DSA-87</b> signature</div>
+          </div>
+          <div class="glass tier-card">
+            <span class="tier Critical">Critical</span>
+            <h3>Wallet <b>changes</b></h3>
+            <p>Owners, threshold, limits, timelock, PQ key resets.</p>
+            <div class="needs">Approvals + <b>ML-DSA-87</b> + timelock</div>
+          </div>
+        </div>
+
+        <div class="glass open-card" id="setup">
+          <div class="field grow">
+            <label for="wallet-input">Multisig address</label>
+            <input id="wallet-input" placeholder="0x…" spellcheck="false" />
+          </div>
+          <button class="btn primary" id="wallet-load">Open treasury</button>
+        </div>
+
+        <div class="statement">
+          <h2>We don't hide<br />the <b>attack.</b></h2>
+          <p>
+            The Q-Day drill hands an attacker every owner's ECDSA key and lets them try everything. Watch each
+            path get blocked on chain.
+          </p>
+          <a class="btn" href="#drill">Run the drill</a>
+        </div>
+      </section>
+
+      <!-- ======================================================== TREASURY -->
+      <section class="screen" data-screen="treasury" hidden>
+        <h1 class="screen-title"><b>Treasury</b> overview.</h1>
+        <div class="stats" id="stats"><div class="empty">Open a treasury on the Home screen.</div></div>
+        <div class="grid">
+          <div class="glass card">
+            <h2><b>Owners</b></h2>
+            <div class="owners" id="owners"><div class="empty">-</div></div>
+          </div>
+          <div class="glass card">
+            <h2>Fund the <b>treasury</b></h2>
+            <p class="muted">Send QOR from the current account straight to the multisig.</p>
+            <form id="deposit-form" autocomplete="off">
+              <div class="field"><label>Amount (QOR)</label><input name="amount" placeholder="5" inputmode="decimal" /></div>
+              <button class="btn primary" type="submit">Deposit</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================= PROPOSALS -->
+      <section class="screen" data-screen="proposals" hidden>
+        <h1 class="screen-title">Propose. Approve. <b>Sign.</b></h1>
+        <div class="grid wide-right">
+          <div class="glass card">
+            <h2>New <b>proposal</b></h2>
+            <div class="seg small" id="kind-seg">
+              <button data-kind="send" class="on">Send QOR</button>
+              <button data-kind="call">Contract call</button>
+              <button data-kind="admin">Wallet settings</button>
+            </div>
+            <form id="propose-form" autocomplete="off">
+              <div class="kind kind-send">
+                <div class="field"><label>To</label><input name="to" placeholder="0x…" spellcheck="false" /></div>
+                <div class="field"><label>Amount (QOR)</label><input name="amount" placeholder="0.5" inputmode="decimal" /></div>
+              </div>
+              <div class="kind kind-call" hidden>
+                <div class="field"><label>Contract</label><input name="callTo" placeholder="0x…" spellcheck="false" /></div>
+                <div class="field"><label>Value (QOR)</label><input name="callValue" placeholder="0" inputmode="decimal" /></div>
+                <div class="field"><label>Calldata</label><input name="callData" placeholder="0x…" spellcheck="false" /></div>
+              </div>
+              <div class="kind kind-admin" hidden>
+                <div class="field">
+                  <label>Change</label>
+                  <select name="adminFn">
+                    <option value="setLimits">Set limits (small tx, daily)</option>
+                    <option value="changeThreshold">Change threshold</option>
+                    <option value="setTimelock">Set timelock (seconds)</option>
+                    <option value="addOwner">Add owner (address, PQ key hash)</option>
+                    <option value="removeOwner">Remove owner</option>
+                  </select>
+                </div>
+                <div class="field"><label id="arg1-label">Small tx limit (QOR)</label><input name="arg1" spellcheck="false" /></div>
+                <div class="field" id="arg2-field"><label id="arg2-label">Daily limit (QOR)</label><input name="arg2" spellcheck="false" /></div>
+              </div>
+              <div class="tier-preview" id="tier-preview"></div>
+              <button class="btn primary" type="submit">Propose</button>
+            </form>
+          </div>
+          <div class="glass card">
+            <div class="row-between">
+              <h2><b>Proposals</b></h2>
+              <button class="btn ghost" id="refresh">Refresh</button>
+            </div>
+            <div id="proposals" class="proposals"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================== DRILL -->
+      <section class="screen" data-screen="drill" hidden>
+        <div class="drill-head">
+          <h1 class="screen-title">It is <b>Q-Day.</b><br />The keys are <b>gone.</b></h1>
+          <p class="lede">
+            The attacker holds <b>every owner's ECDSA key</b> and their own ML-DSA-87 key, but none of the
+            owners' post-quantum keys. Every step runs as a read-only simulation against the live contract, so
+            it costs nothing.
+          </p>
+          <button class="btn danger big" id="attack">Run the attack</button>
+        </div>
+        <div class="drill-grid">
           <ol class="attack-log" id="attack-log"></ol>
+          <div class="glass drill-score" id="drill-score" hidden>
+            <div class="k">Attacker can take today</div>
+            <div class="v" id="score-take">-</div>
+            <div class="s" id="score-of">-</div>
+            <div class="bar"><i id="score-bar"></i></div>
+            <div class="k mt">Paths blocked</div>
+            <div class="v" id="score-blocked">-</div>
+          </div>
         </div>
       </section>
 
-      <section class="glass card">
-        <div class="row-between">
-          <h2><b>Proposals</b></h2>
-          <button class="btn ghost" id="refresh">Refresh</button>
+      <!-- ======================================================== ACTIVITY -->
+      <section class="screen" data-screen="activity" hidden>
+        <h1 class="screen-title">We don't hide<br />the <b>process.</b></h1>
+        <div class="glass card">
+          <ol class="log" id="log"><li class="empty-log">Transactions and signatures from this session appear here.</li></ol>
         </div>
-        <div id="proposals" class="proposals"></div>
-      </section>
-
-      <section class="glass card">
-        <h2>Activity</h2>
-        <ol class="log" id="log"></ol>
       </section>
 
       <footer class="foot">
