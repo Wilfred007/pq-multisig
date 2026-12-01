@@ -18,7 +18,7 @@
    (raw-message verification, `false` on bad input) before relying on it.
 
 ## AI-generated work
-- `src/`, `test/`, `script/`, `scripts/pq.mjs`, first drafts of `README.md` and this file.
+- `contracts/` (contracts, tests, deploy script, PQ tooling), `frontend/`, first drafts of `README.md` and this file.
 
 ## Human contribution
 - Chose the category, the project and the security model; set the scope for the deadline.
