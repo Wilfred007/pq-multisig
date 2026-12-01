@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Off-chain ML-DSA-87 tooling for PQMultisig, built on the official @qorechain/pqc kit.
 //
-//   node scripts/pq.mjs keygen <name>              create keys/<name>.json (TESTNET ONLY, unencrypted)
+//   node scripts/pq.mjs keygen <name>              create <repo>/keys/<name>.json (TESTNET ONLY, unencrypted)
 //   node scripts/pq.mjs info <name>                print public key hash (for the constructor) and sizes
 //   node scripts/pq.mjs pubkey <name>              print the 2592-byte public key as 0x hex
 //   node scripts/pq.mjs sign <name> <0xdigest>     sign a 32-byte digest (wallet.pqDigest / rotateDigest)
@@ -12,9 +12,11 @@
 import { mldsa87 } from '@qorechain/pqc';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const KEY_DIR = 'keys';
+// Keys live in <repo root>/keys (shared with the frontend dev server), whatever the cwd.
+const KEY_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../keys');
 const DEFAULT_RPC = 'https://evm-testnet.qore.host';
 const PQC_VERIFY = '0x0000000000000000000000000000000000000a01';
 

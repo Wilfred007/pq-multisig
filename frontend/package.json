@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "abi": "node -e \"const j=require('../out/PQMultisig.sol/PQMultisig.json');require('fs').writeFileSync('src/abi.json',JSON.stringify(j.abi,null,1))\"",
+    "abi": "node -e \"const j=require('../contracts/out/PQMultisig.sol/PQMultisig.json');require('fs').writeFileSync('src/abi.json',JSON.stringify(j.abi,null,1))\"",
     "dev": "npm run abi && vite",
     "build": "npm run abi && vite build"
   },

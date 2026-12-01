@@ -9,7 +9,7 @@ import {PQMultisig} from "../src/PQMultisig.sol";
 ///   OWNERS=0xA,0xB,0xC
 ///   PQ_KEY_HASHES=0x..,0x..,0x..     (node scripts/pq.mjs info <name>)
 ///   THRESHOLD=2  SMALL_TX_LIMIT=1000000000000000000  DAILY_LIMIT=3000000000000000000  TIMELOCK=3600
-///   forge script script/Deploy.s.sol --rpc-url diana --private-key $DEPLOYER_KEY --broadcast
+///   cd contracts && forge script script/Deploy.s.sol --rpc-url diana --private-key $DEPLOYER_KEY --broadcast
 ///
 /// QoreChain needs an open, UNSCOPED EVM window on the deployer account before contract creation.
 contract Deploy is Script {

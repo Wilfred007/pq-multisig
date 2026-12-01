@@ -3,14 +3,14 @@
 # - The phrase is read silently (not echoed, not stored in shell history, not written to disk).
 # - Private keys go straight into .env (git-ignored); only public addresses are printed.
 # - Generates the three multisig ML-DSA-87 keys (keys/, git-ignored) and writes their hashes.
-# TESTNET ONLY. Run from the repo root:  bash scripts/setup-env.sh
+# TESTNET ONLY. Run from the repo root:  bash contracts/scripts/setup-env.sh
 set -euo pipefail
 
 CAST="${CAST:-$HOME/.foundry/bin/cast}"
 EXPECT_ALICE="0x5fB063477686cc6b711B0bd5db701d19232374Fa"
 EXPECT_BOB="0x85bd6EEB27d32Eb4d0f541e9Be0Da8077601E1E3"
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."   # repo root: .env and keys/ live here
 
 printf "Paste your QoreX recovery phrase (input hidden), then press Enter: "
 read -rs PHRASE
@@ -40,11 +40,11 @@ fi
 echo "Addresses match the QoreX Ethereum accounts."
 
 for n in alice bob carol; do
-  [[ -f "keys/$n.json" ]] || node scripts/pq.mjs keygen "$n" >/dev/null
+  [[ -f "keys/$n.json" ]] || node contracts/scripts/pq.mjs keygen "$n" >/dev/null
 done
-H_ALICE=$(node scripts/pq.mjs info alice | awk '/pqKeyHash/{print $2}')
-H_BOB=$(node scripts/pq.mjs info bob | awk '/pqKeyHash/{print $2}')
-H_CAROL=$(node scripts/pq.mjs info carol | awk '/pqKeyHash/{print $2}')
+H_ALICE=$(node contracts/scripts/pq.mjs info alice | awk '/pqKeyHash/{print $2}')
+H_BOB=$(node contracts/scripts/pq.mjs info bob | awk '/pqKeyHash/{print $2}')
+H_CAROL=$(node contracts/scripts/pq.mjs info carol | awk '/pqKeyHash/{print $2}')
 
 [[ -f .env ]] && cp .env ".env.bak.$(date +%s)"
 umask 077

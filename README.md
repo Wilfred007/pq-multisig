@@ -46,7 +46,7 @@ and inside it the tiers above apply.
 
 ## Verified against the live testnet precompile
 
-`node scripts/pq.mjs check-precompile <key>` sends `eth_call`s to `pqcVerify` (`0x…0a01`) on
+`node contracts/scripts/pq.mjs check-precompile <key>` sends `eth_call`s to `pqcVerify` (`0x…0a01`) on
 `https://evm-testnet.qore.host` with a fresh ML-DSA-87 signature from `@qorechain/pqc`:
 
 ```
@@ -81,7 +81,7 @@ Every tier exercised from the frontend with real transactions:
 ## Tests
 
 ```bash
-forge test -vv
+cd contracts && forge test -vv
 ```
 
 24 tests, including fuzzing. Highlights:
@@ -102,14 +102,17 @@ runner); real-signature behaviour is covered by the live check above and the tes
 **One-time setup per owner**
 1. QoreX extension: unlock, tap the version number 7 times, then **Switch to testnet (diana)**.
 2. Add an **Ethereum (coin 60)** account. Get testnet QOR from the faucet. Register the PQ key (0.09 QOR).
-3. Generate the owner's multisig ML-DSA-87 key: `npm install && node scripts/pq.mjs keygen alice`
-   (prints `pqKeyHash`; secret stays in `keys/`, git-ignored, **testnet only**).
+3. Build `.env` and the multisig ML-DSA-87 keys in one go (from the repo root):
+   ```bash
+   (cd contracts && npm install) && bash contracts/scripts/setup-env.sh
+   ```
+   It reads the QoreX recovery phrase silently, derives the coin-60 accounts, checks them, generates
+   `keys/alice.json` etc. and writes `.env`. Both are git-ignored. **Testnet only.**
 
-**Deploy** (open an *unscoped* EVM window in QoreX first)
+**Deploy** (open an EVM window with "Any contract" in QoreX first)
 ```bash
-cp .env.example .env   # fill OWNERS, PQ_KEY_HASHES, DEPLOYER_KEY
-source .env
-forge script script/Deploy.s.sol --rpc-url diana --private-key $DEPLOYER_KEY --broadcast
+set -a && source .env && set +a
+cd contracts && forge script script/Deploy.s.sol --rpc-url diana --private-key $DEPLOYER_KEY --broadcast
 ```
 
 **Use** (each owner: window scoped to the wallet address)
@@ -119,8 +122,8 @@ W=<wallet address>
 cast send $W "propose(address,uint256,bytes)" <to> 5ether 0x --private-key $ALICE_KEY
 cast send $W "confirm(uint256)" 0 --private-key $BOB_KEY
 D=$(cast call $W "pqDigest(uint256)(bytes32)" 0)
-SIG=$(node scripts/pq.mjs sign alice $D)
-PUB=$(node scripts/pq.mjs pubkey alice)
+SIG=$(node contracts/scripts/pq.mjs sign alice $D)
+PUB=$(node contracts/scripts/pq.mjs pubkey alice)
 cast send $W "execute(uint256,address,bytes,bytes)" 0 <alice> $PUB $SIG --private-key $ALICE_KEY
 ```
 A Small transfer executes with `execute(id, 0x0000000000000000000000000000000000000000, 0x, 0x)`.
@@ -142,18 +145,24 @@ cd frontend && npm install && npm run dev   # http://127.0.0.1:5173
 ```
 
 For local testnet testing the dev server serves the Alice/Bob/Carol keys from `../.env` and `../keys/`
-(created by `scripts/setup-env.sh`) on `127.0.0.1` only. This is not part of a production build. A
+(created by `contracts/scripts/setup-env.sh`) on `127.0.0.1` only. `npm run dev` re-exports the ABI from
+`contracts/out`, so run `forge build` in `contracts/` first. This is not part of a production build. A
 browser wallet plus a PQ key file also works.
 
 ## Repo layout
 
 ```
-src/PQMultisig.sol          the wallet
-src/PQVerify.sol            fail-closed pqcVerify wrapper
-src/interfaces/IQorePQC.sol precompile interfaces
-test/PQMultisig.t.sol       Foundry tests (+ mocks/MockPQC.sol)
-script/Deploy.s.sol         testnet deployment
-scripts/pq.mjs              ML-DSA-87 keygen / sign / live precompile check
+contracts/                        Foundry project (smart contracts)
+  src/PQMultisig.sol              the wallet
+  src/PQVerify.sol                fail-closed pqcVerify wrapper
+  src/interfaces/IQorePQC.sol     precompile interfaces
+  test/PQMultisig.t.sol           Foundry tests (+ mocks/MockPQC.sol)
+  script/Deploy.s.sol             testnet deployment
+  scripts/pq.mjs                  ML-DSA-87 keygen / sign / live precompile check
+  scripts/setup-env.sh            builds .env + keys/ from the QoreX recovery phrase
+frontend/                         Vite + viem dashboard (5 screens)
+  index.html, src/main.js, src/style.css, src/orbs.js, vite.config.js
+.env.example                      shared config (real .env and keys/ live here, git-ignored)
 ```
 
 ## Credits
