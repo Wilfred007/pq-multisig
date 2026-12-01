@@ -59,6 +59,25 @@ short signature    -> ...0000
 So the precompile verifies the raw message bytes exactly as signed by `@qorechain/pqc`, and returns
 `false` (does not revert) for bad input. The contract handles both outcomes.
 
+## Live on QoreChain testnet
+
+**PQMultisig:** `0xAF348a8C92F3d86eAd2c359CD10f93A348e5aF02` (diana, EVM chain ID 9800), 2-of-3.
+Owners: `0x5fB063477686cc6b711B0bd5db701d19232374Fa` (qor1t7cxx3mksmxxkugmp02akuqary3jxa86z6mtlx),
+`0x85bd6EEB27d32Eb4d0f541e9Be0Da8077601E1E3` (qor1sk7ka6e86vhtf584g85murdgqamqrc0ryzrysv),
+`0xeA6AEe4c401116bb3e358d0482FBe4807695990D`.
+
+Every tier exercised from the frontend with real transactions:
+
+| Step | Result | Tx |
+|---|---|---|
+| Deploy | 2.50M gas | `0x4cf8d6d6005aa9e746e1c3f827a8328fc6ddfcf7465bf6910e55734a39cc2e79` |
+| **Small** #0: 0.5 QOR, ECDSA approvals only | executed, 125k gas | `0x2d620ca204e41e90586b9b720b148ec8007788246472d1bff3fd4eb57ffd7f77` |
+| **Large** #1: 2 QOR without PQ | refused: `PQSignatureRequired` | (simulation) |
+| **Large** #1: 2 QOR + ML-DSA-87 signature | executed, 317k gas: real `pqcVerify` on chain | `0x9ba00e6925963de0299681c59ecd0b7501882ccbe9718fb7ccbc5ef23be1545f` |
+| **Critical** #3: `setLimits(0.25, 1)` before timelock | refused: `TimelockActive` | (simulation) |
+| **Critical** #3: after 300 s timelock + ML-DSA-87 | executed, 327k gas | `0xf0e8332d777161f2a0c611ba75d224646e2757215200bde2d13ca0bf139d25fe` |
+| **Q-Day drill**: all ECDSA keys, attacker's own PQ key | 5/5 paths refused; max loss 0.5 of 6 QOR today (8.3%) | (simulations) |
+
 ## Tests
 
 ```bash
@@ -107,6 +126,24 @@ cast send $W "execute(uint256,address,bytes,bytes)" 0 <alice> $PUB $SIG --privat
 A Small transfer executes with `execute(id, 0x0000000000000000000000000000000000000000, 0x, 0x)`.
 
 Gas: one PQ-verified execution costs roughly 85–90k gas for `pqcVerify` plus ~75k for the key and signature calldata.
+
+## Frontend
+
+`frontend/`: a Vite + viem dashboard in five screens (Home, Treasury, Proposals, Q-Day drill, Activity).
+
+- Propose / confirm / queue / execute / cancel, with a live **tier preview** while you type.
+- **ML-DSA-87 signing in the browser** with `@qorechain/pqc` when a Large or Critical proposal executes.
+- **"Try without PQ"** and the **Q-Day drill** run read-only simulations against the live contract and
+  show each attack being refused (`PQSignatureRequired`, `PQKeyMismatch`, `NotSelf`, ...).
+- Live **EVM window** status per account (from `/qorechain/pqc/v1/evm_window`).
+
+```bash
+cd frontend && npm install && npm run dev   # http://127.0.0.1:5173
+```
+
+For local testnet testing the dev server serves the Alice/Bob/Carol keys from `../.env` and `../keys/`
+(created by `scripts/setup-env.sh`) on `127.0.0.1` only. This is not part of a production build. A
+browser wallet plus a PQ key file also works.
 
 ## Repo layout
 
