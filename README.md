@@ -1,0 +1,131 @@
+# PQMultisig: a quantum-safe treasury for QoreChain
+
+An M-of-N multisig whose **dangerous actions need a post-quantum signature**. Everyday small payments work
+like a normal multisig (ECDSA). Anything large, any contract call, and any change to the wallet itself
+also needs an **ML-DSA-87** signature, verified on chain by QoreChain's `pqcVerify` precompile.
+
+> **The pitch:** an attacker who steals *every* owner's ECDSA key (the Q-Day scenario) can move at most
+> the daily budget in small transfers. They cannot drain the treasury, change owners, raise limits,
+> call contracts or swap in their own post-quantum key.
+
+Built for the *Build Before Q-Day* hackathon, **Post-Quantum dApp** category.
+
+## How it works
+
+| Tier | What | Needs |
+|---|---|---|
+| **Small** | Plain QOR transfer (no calldata) ≤ `smallTxLimit`, within the rolling 24h `dailyLimit` | M-of-N ECDSA confirmations |
+| **Large** | Bigger transfers, **any** contract call (ERC-20 transfer/approve, ...), or a small transfer after the daily budget is spent | M-of-N ECDSA + **1 ML-DSA-87 signature** from a confirming owner |
+| **Critical** | Calls to the wallet itself: add/remove owner, threshold, limits, timelock, reset PQ key | M-of-N ECDSA + **1 ML-DSA-87 signature** + **timelock** |
+
+Flow: `propose` → `confirm` (until threshold) → `execute(id, pqSigner, pqPubKey, pqSig)`.
+
+- **What gets signed:** `pqDigest(id) = keccak256(TYPEHASH, chainId, wallet, id, to, value, keccak256(data))`.
+  It's bound to chain, wallet, proposal and exact contents, so it can't be replayed elsewhere. Owners sign the raw 32 bytes.
+- **Key storage:** only `keccak256(pubkey)` is stored per owner. The 2,592-byte key is passed in calldata
+  at execution (~41k gas instead of ~1.8M gas of storage).
+- **Key rotation:** `rotatePQKey` needs a signature from the *current* PQ key, so a stolen ECDSA key can't
+  replace it. A lost PQ key is reset by the other owners via a Critical proposal (`setOwnerPQKey`).
+- **Fail-closed precompile:** on QoreChain an inactive precompile returns *success with empty data*.
+  `PQVerify` uses a raw `staticcall` and requires exactly 32 bytes back, so an inactive precompile
+  (e.g. on mainnet today) **blocks** PQ actions instead of approving them.
+- **Removed owners** stop counting toward confirmations immediately.
+
+## Threat model
+
+| Attacker has | Can do | Cannot do |
+|---|---|---|
+| Every owner's ECDSA key | Small transfers up to `dailyLimit` per day; cancel/spam proposals (griefing) | Large transfers, contract calls, owner/limit/timelock changes, PQ key swap |
+| One owner's PQ key only | Nothing on its own (still needs M-of-N ECDSA confirmations) | Anything |
+| ECDSA keys + one owner's PQ key | Everything, after the timelock for Critical changes | Bypass the timelock; other owners can `cancel` a malicious queued change |
+
+**Defence in depth with QoreChain's scoped EVM window:** after deploying (which needs an *unscoped*
+window), each owner opens a window **scoped to the wallet address** (`--allowed-targets <wallet>`), with
+short duration and a low transaction/value cap. A leaked ECDSA key is then useless outside this wallet,
+and inside it the tiers above apply.
+
+## Verified against the live testnet precompile
+
+`node scripts/pq.mjs check-precompile <key>` sends `eth_call`s to `pqcVerify` (`0x…0a01`) on
+`https://evm-testnet.qore.host` with a fresh ML-DSA-87 signature from `@qorechain/pqc`:
+
+```
+valid signature    -> ...0001
+tampered signature -> ...0000
+wrong message      -> ...0000
+short signature    -> ...0000
+```
+
+So the precompile verifies the raw message bytes exactly as signed by `@qorechain/pqc`, and returns
+`false` (does not revert) for bad input. The contract handles both outcomes.
+
+## Tests
+
+```bash
+forge test -vv
+```
+
+24 tests, including fuzzing. Highlights:
+
+- `test_QDay_AttackerWithAllEcdsaKeysCannotDrain`: with all three ECDSA keys stolen, every drain path
+  fails and the salami attack is capped at the daily limit (97% of funds survive day one).
+- `test_InactivePrecompileFailsClosed`: empty precompile, no funds move.
+- `test_Large_RejectsReplayFromAnotherProposal`, `..._RejectsSignatureFromWrongSecret`, `..._RejectsUnregisteredKey`, `..._PQSignerMustHaveConfirmed`.
+- `test_Critical_NeedsTimelockAndPQ`, `test_Critical_UnqueuedProposalMustQueueFirst` (lowering the threshold can't skip the timelock).
+- `test_RotatePQKey_RequiresOldKey`, `test_RemovedOwnerConfirmationStopsCounting`.
+- `testFuzz_EcdsaOnlyOutflowNeverExceedsDailyLimit`.
+
+Unit tests swap the precompile for `test/mocks/MockPQC.sol` (real ML-DSA can't run in the EVM test
+runner); real-signature behaviour is covered by the live check above and the testnet run below.
+
+## Run it on QoreChain testnet (diana, EVM chain ID 9800)
+
+**One-time setup per owner**
+1. QoreX extension: unlock, tap the version number 7 times, then **Switch to testnet (diana)**.
+2. Add an **Ethereum (coin 60)** account. Get testnet QOR from the faucet. Register the PQ key (0.09 QOR).
+3. Generate the owner's multisig ML-DSA-87 key: `npm install && node scripts/pq.mjs keygen alice`
+   (prints `pqKeyHash`; secret stays in `keys/`, git-ignored, **testnet only**).
+
+**Deploy** (open an *unscoped* EVM window in QoreX first)
+```bash
+cp .env.example .env   # fill OWNERS, PQ_KEY_HASHES, DEPLOYER_KEY
+source .env
+forge script script/Deploy.s.sol --rpc-url diana --private-key $DEPLOYER_KEY --broadcast
+```
+
+**Use** (each owner: window scoped to the wallet address)
+```bash
+W=<wallet address>
+# Large transfer of 5 QOR
+cast send $W "propose(address,uint256,bytes)" <to> 5ether 0x --private-key $ALICE_KEY
+cast send $W "confirm(uint256)" 0 --private-key $BOB_KEY
+D=$(cast call $W "pqDigest(uint256)(bytes32)" 0)
+SIG=$(node scripts/pq.mjs sign alice $D)
+PUB=$(node scripts/pq.mjs pubkey alice)
+cast send $W "execute(uint256,address,bytes,bytes)" 0 <alice> $PUB $SIG --private-key $ALICE_KEY
+```
+A Small transfer executes with `execute(id, 0x0000000000000000000000000000000000000000, 0x, 0x)`.
+
+Gas: one PQ-verified execution costs roughly 85–90k gas for `pqcVerify` plus ~75k for the key and signature calldata.
+
+## Repo layout
+
+```
+src/PQMultisig.sol          the wallet
+src/PQVerify.sol            fail-closed pqcVerify wrapper
+src/interfaces/IQorePQC.sol precompile interfaces
+test/PQMultisig.t.sol       Foundry tests (+ mocks/MockPQC.sol)
+script/Deploy.s.sol         testnet deployment
+scripts/pq.mjs              ML-DSA-87 keygen / sign / live precompile check
+```
+
+## Credits
+
+- [`@qorechain/pqc`](https://github.com/qorechain/qorechain-pqc) (Apache-2.0): ML-DSA-87 keygen and signing
+- [`@noble/hashes`](https://github.com/paulmillr/noble-hashes) (MIT): keccak-256
+- [`forge-std`](https://github.com/foundry-rs/forge-std) (MIT/Apache-2.0) and [Foundry](https://getfoundry.sh)
+- QoreChain docs: EVM precompiles, EVM window reference, post-quantum signing
+
+## License
+
+MIT, see [LICENSE](LICENSE).

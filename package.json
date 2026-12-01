@@ -1,0 +1,25 @@
+{
+  "name": "pq-multisig",
+  "version": "1.0.0",
+  "description": "**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "keygen": "node scripts/pq.mjs keygen",
+    "sign": "node scripts/pq.mjs sign",
+    "check-precompile": "node scripts/pq.mjs check-precompile"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "@qorechain/pqc": "^0.2.3"
+  }
+}
