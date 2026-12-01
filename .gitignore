@@ -10,3 +10,5 @@ node_modules/
 # Secrets - never commit
 .env
 keys/
+frontend/node_modules/
+frontend/dist/

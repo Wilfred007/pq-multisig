@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PQ Multisig · LayiLabs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="orb-a" class="orb orb-a" aria-hidden="true"></canvas>
+    <canvas id="orb-b" class="orb orb-b" aria-hidden="true"></canvas>
+
+    <header class="topbar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <g fill="currentColor">
+            <path d="M22 4h4l-1 14h-2z" /><path d="M22 44h4l-1-14h-2z" />
+            <path d="M4 22v4l14-1v-2z" transform="rotate(30 24 24)" />
+            <path d="M44 22v4l-14-1v-2z" transform="rotate(30 24 24)" />
+            <path d="M4 22v4l14-1v-2z" transform="rotate(-30 24 24)" />
+            <path d="M44 22v4l-14-1v-2z" transform="rotate(-30 24 24)" />
+          </g>
+        </svg>
+        <span>LayiLabs</span>
+      </div>
+      <div class="pill net" id="net">Connecting…</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1><b>Quantum-safe</b> treasury.<br /><b>Multisig</b> that holds.</h1>
+        <p class="lede">
+          Everyday payments need the usual owner approvals. Anything large, any contract call and any change to
+          the wallet also needs an <b>ML-DSA-87</b> post-quantum signature, checked on QoreChain by
+          <code>pqcVerify</code>. A stolen ECDSA key alone can't drain it.
+        </p>
+      </section>
+
+      <section class="glass setup" id="setup">
+        <div class="field grow">
+          <label for="wallet-input">Multisig address</label>
+          <input id="wallet-input" placeholder="0x…" spellcheck="false" />
+        </div>
+        <button class="btn" id="wallet-load">Load</button>
+      </section>
+
+      <section class="glass whoami">
+        <div>
+          <div class="eyebrow">Acting as</div>
+          <div class="seg" id="signers"></div>
+        </div>
+        <div class="who-meta" id="who-meta"></div>
+      </section>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="grid">
+        <div class="glass card">
+          <h2>New <b>proposal</b></h2>
+          <div class="seg small" id="kind-seg">
+            <button data-kind="send" class="on">Send QOR</button>
+            <button data-kind="call">Contract call</button>
+            <button data-kind="admin">Wallet settings</button>
+          </div>
+          <form id="propose-form" autocomplete="off">
+            <div class="kind kind-send">
+              <div class="field"><label>To</label><input name="to" placeholder="0x…" spellcheck="false" /></div>
+              <div class="field"><label>Amount (QOR)</label><input name="amount" placeholder="0.5" inputmode="decimal" /></div>
+            </div>
+            <div class="kind kind-call" hidden>
+              <div class="field"><label>Contract</label><input name="callTo" placeholder="0x…" spellcheck="false" /></div>
+              <div class="field"><label>Value (QOR)</label><input name="callValue" placeholder="0" inputmode="decimal" /></div>
+              <div class="field"><label>Calldata</label><input name="callData" placeholder="0x…" spellcheck="false" /></div>
+            </div>
+            <div class="kind kind-admin" hidden>
+              <div class="field">
+                <label>Change</label>
+                <select name="adminFn">
+                  <option value="setLimits">Set limits (small tx, daily)</option>
+                  <option value="changeThreshold">Change threshold</option>
+                  <option value="setTimelock">Set timelock (seconds)</option>
+                  <option value="addOwner">Add owner (address, PQ key hash)</option>
+                  <option value="removeOwner">Remove owner</option>
+                </select>
+              </div>
+              <div class="field"><label id="arg1-label">Small tx limit (QOR)</label><input name="arg1" spellcheck="false" /></div>
+              <div class="field" id="arg2-field"><label id="arg2-label">Daily limit (QOR)</label><input name="arg2" spellcheck="false" /></div>
+            </div>
+            <div class="tier-preview" id="tier-preview"></div>
+            <button class="btn primary" type="submit">Propose</button>
+          </form>
+        </div>
+
+        <div class="glass card">
+          <h2>Fund the <b>treasury</b></h2>
+          <p class="muted">Send QOR from the current account straight to the multisig.</p>
+          <form id="deposit-form" autocomplete="off">
+            <div class="field"><label>Amount (QOR)</label><input name="amount" placeholder="5" inputmode="decimal" /></div>
+            <button class="btn" type="submit">Deposit</button>
+          </form>
+
+          <h2 class="mt">Q-Day <b>drill</b></h2>
+          <p class="muted">
+            Plays an attacker holding <b>every owner's ECDSA key</b> but no ML-DSA key. Runs as
+            read-only simulations, so it costs nothing.
+          </p>
+          <button class="btn danger" id="attack">Run the attack</button>
+          <ol class="attack-log" id="attack-log"></ol>
+        </div>
+      </section>
+
+      <section class="glass card">
+        <div class="row-between">
+          <h2><b>Proposals</b></h2>
+          <button class="btn ghost" id="refresh">Refresh</button>
+        </div>
+        <div id="proposals" class="proposals"></div>
+      </section>
+
+      <section class="glass card">
+        <h2>Activity</h2>
+        <ol class="log" id="log"></ol>
+      </section>
+
+      <footer class="foot">
+        <span class="pill handle">@layilabs</span>
+        <span class="muted">It is <b>time</b> to <b>build</b> openly.</span>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
