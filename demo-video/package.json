@@ -1,0 +1,14 @@
+{
+  "name": "sealwork-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tts": "node tts.mjs",
+    "record": "node record.mjs",
+    "record:dry": "node record.mjs --dry",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.1"
+  }
+}

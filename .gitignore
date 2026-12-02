@@ -13,3 +13,5 @@ node_modules/
 keys/
 frontend/node_modules/
 frontend/dist/
+demo-video/out/
+demo-video/node_modules/

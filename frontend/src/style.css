@@ -291,3 +291,10 @@ a { color: inherit; }
 .pq-ok { color: var(--green); font-weight: 500; }
 .prop .d a { color: var(--cyan); text-decoration: none; }
 body.busy .btn[disabled] { cursor: progress; }
+
+/* product name on the landing page */
+.product { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 8px 16px 8px 12px;
+  border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line);
+  font-weight: 700; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+.product-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 12px var(--cyan); }
+.product-by { font-weight: 400; color: var(--muted); letter-spacing: 0.04em; text-transform: none; }
