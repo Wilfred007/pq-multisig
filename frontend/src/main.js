@@ -156,9 +156,15 @@ async function loadDevAccounts() {
     }
     return j.wallet;
   } catch {
-    return null;
+    // Hosted build (no dev server): open the public testnet deployment by default.
+    state.devWallet = { address: DEMO_WALLET, block: DEMO_WALLET_BLOCK };
+    return store.get('pqms.wallet') || DEMO_WALLET;
   }
 }
+
+// The live deployment on QoreChain testnet (see README). Override with VITE_WALLET / VITE_WALLET_BLOCK.
+const DEMO_WALLET = import.meta.env.VITE_WALLET || '0xAF348a8C92F3d86eAd2c359CD10f93A348e5aF02';
+const DEMO_WALLET_BLOCK = BigInt(import.meta.env.VITE_WALLET_BLOCK || '11098642');
 
 async function addBrowserWallet() {
   if (!window.ethereum) return toast('No browser wallet found', true);
