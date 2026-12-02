@@ -1,6 +1,7 @@
 {
   "voice": "Daniel",
   "rate": 182,
+  "targetSeconds": 170,
   "scenes": [
     {
       "id": "01-intro",
@@ -19,61 +20,86 @@
     },
     {
       "id": "04-treasury",
-      "caption": "This is a live two-of-three treasury on the QoreChain testnet. Everything here is read straight from the contract: the balance, the limits, today's budget, and each owner's post-quantum key.",
-      "speech": "This is a live, two-of-three treasury on the Core Chain testnet. Everything here is read straight from the contract: the balance, the limits, today's budget, and each owner's post-quantum key."
+      "caption": "This is a live two-of-three treasury on the QoreChain testnet. Everything here is read straight from the contract: the balance, the limits, and today's spending budget.",
+      "speech": "This is a live, two-of-three treasury on the Core Chain testnet. Everything here is read straight from the contract: the balance, the limits, and today's spending budget."
     },
     {
-      "id": "05-small-propose",
+      "id": "05-owners",
+      "caption": "Each owner has two keys: an everyday wallet key, and an ML-DSA-87 key registered with the treasury. Only those registered quantum keys can approve the risky actions.",
+      "speech": "Each owner has two keys: an everyday wallet key, and an M L D S A eighty-seven key, registered with the treasury. Only those registered quantum keys can approve the risky actions."
+    },
+    {
+      "id": "06-small-propose",
       "caption": "Let's start with a small payment. Alice proposes sending a little QOR to Carol, and the app already knows it only needs owner approvals.",
       "speech": "Let's start with a small payment. Alice proposes sending a little to Carol, and the app already knows it only needs owner approvals."
     },
     {
-      "id": "06-small-confirm",
+      "id": "07-small-confirm",
       "caption": "Bob, a second owner, confirms it.",
       "speech": "Bob, a second owner, confirms it."
     },
     {
-      "id": "07-small-execute",
+      "id": "08-small-execute",
       "caption": "With two of three approvals, he executes it. No post-quantum signature needed, just like a normal multisig.",
       "speech": "With two of three approvals, he executes it. No post-quantum signature needed, just like a normal multisig."
     },
     {
-      "id": "08-large-propose",
+      "id": "09-large-propose",
       "caption": "Now a bigger transfer. As soon as the amount goes over the small limit, it becomes a large payment, which also needs a post-quantum signature.",
       "speech": "Now a bigger transfer. As soon as the amount goes over the small limit, it becomes a large payment, which also needs a post-quantum signature."
     },
     {
-      "id": "09-large-confirm",
+      "id": "10-large-confirm",
       "caption": "Bob confirms this one too.",
       "speech": "Bob confirms this one too."
     },
     {
-      "id": "10-try-without-pq",
+      "id": "11-try-without-pq",
       "caption": "But if we try to execute it with ECDSA signatures alone, the contract refuses.",
       "speech": "But if we try to execute it with E C D S A signatures alone, the contract refuses."
     },
     {
-      "id": "11-drill-intro",
+      "id": "12-drill-intro",
       "caption": "Now the worst case. In the Q-Day drill, an attacker holds every owner's ECDSA key, and a quantum key of their own.",
       "speech": "Now, the worst case. In the Q-Day drill, an attacker holds every owner's E C D S A key, and a quantum key of their own."
     },
     {
-      "id": "12-drill-run",
+      "id": "13-drill-run",
       "caption": "They try to drain the treasury, use their own quantum key, swap an owner's key, raise the limits, and add themselves as an owner. Every path is blocked.",
       "speech": "They try to drain the treasury, use their own quantum key, swap an owner's key, raise the limits, and add themselves as an owner. Every path is blocked."
     },
     {
-      "id": "13-execute-pq",
+      "id": "14-execute-pq",
       "caption": "Only a real owner's quantum key unlocks a large transfer. Bob signs it with ML-DSA-87 in his browser, QoreChain verifies it on chain, and the money moves.",
       "speech": "Only a real owner's quantum key unlocks a large transfer. Bob signs it with M L D S A eighty-seven in his browser, Core Chain verifies it on chain, and the money moves."
     },
     {
-      "id": "14-history",
+      "id": "15-activity",
+      "caption": "Behind that click, the browser created a real ML-DSA-87 signature, 4,627 bytes, in a few milliseconds. The activity log shows it, next to the confirmed transaction.",
+      "speech": "Behind that click, the browser created a real M L D S A eighty-seven signature, four thousand six hundred and twenty-seven bytes, in a few milliseconds. The activity log shows it, next to the confirmed transaction."
+    },
+    {
+      "id": "16-history",
       "caption": "Every proposal records how it was approved, straight from the chain: ECDSA only for the small payment, and ML-DSA-87 verified for the large one.",
       "speech": "Every proposal records how it was approved, straight from the chain. E C D S A only, for the small payment, and M L D S A eighty-seven verified, for the large one."
     },
     {
-      "id": "15-closing",
+      "id": "17-critical-propose",
+      "caption": "Changing the wallet itself is the most sensitive action. Alice proposes a new timelock, and the app marks it as critical.",
+      "speech": "Changing the wallet itself is the most sensitive action. Alice proposes a new timelock, and the app marks it as critical."
+    },
+    {
+      "id": "18-critical-confirm",
+      "caption": "Bob approves it, and a five-minute countdown starts.",
+      "speech": "Bob approves it, and a five-minute countdown starts."
+    },
+    {
+      "id": "19-critical-early",
+      "caption": "Even with a valid quantum signature, executing it early is refused. That gives the other owners time to spot a bad change and cancel it.",
+      "speech": "Even with a valid quantum signature, executing it early is refused. That gives the other owners time to spot a bad change, and cancel it."
+    },
+    {
+      "id": "20-closing",
       "caption": "",
       "speech": "Sealwork keeps team treasuries safe, even after Q-Day. Quantum-safe treasury. Multisig that holds. Thank you for watching."
     }

@@ -298,3 +298,6 @@ body.busy .btn[disabled] { cursor: progress; }
   font-weight: 700; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
 .product-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 12px var(--cyan); }
 .product-by { font-weight: 400; color: var(--muted); letter-spacing: 0.04em; text-transform: none; }
+
+/* elements toggled with the hidden attribute must stay hidden even when a class sets display */
+[hidden] { display: none !important; }

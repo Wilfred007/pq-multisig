@@ -164,6 +164,29 @@ for (const sc of script.scenes) {
   plans.push({ id: sc.id, rec, audio, d, pieces, waitsOut, freeze, segLen, caps });
 }
 
+// ---------------------------------------------------------------- land on the target length
+// The closing card absorbs the difference (it is recorded with a long tail of real frames).
+const TARGET = args.includes('--no-target') ? null : script.targetSeconds;
+if (TARGET) {
+  const want = TARGET * SPEED; // seconds at 1x
+  const have = plans.reduce((n, p) => n + p.segLen, 0);
+  const last = plans[plans.length - 1];
+  const rawLen = probe(raw);
+  const minLen = last.d + 0.3;
+  let newLen = last.segLen + (want - have);
+  if (newLen < minLen) {
+    console.warn(`! content is ${((have - want) / SPEED).toFixed(1)}s over the ${TARGET}s target; closing card cut to its minimum`);
+    newLen = minLen;
+  }
+  const lastPiece = last.pieces[last.pieces.length - 1];
+  const realEnd = Math.min(rawLen - 0.05, last.rec.S + newLen); // closing has no waits: 1:1 time
+  lastPiece.b = realEnd;
+  last.rec = { ...last.rec, E: realEnd };
+  last.freeze = Math.max(0, newLen - (realEnd - last.rec.S));
+  last.segLen = newLen;
+  console.log(`target ${TARGET}s: closing card ${newLen.toFixed(2)}s (content ${(have / SPEED).toFixed(1)}s before adjustment)`);
+}
+
 await renderPngs(pngJobs);
 
 // ---------------------------------------------------------------- render segments
@@ -208,11 +231,11 @@ writeFileSync(listFile, list.join('\n') + '\n');
 const oneX = `${OUT}sealwork-demo${DRY ? '-dry' : ''}-1x.mp4`;
 ff(['-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', oneX]);
 
-const T = probe(oneX) / SPEED;
+const T = TARGET || probe(oneX) / SPEED;
 const final = `${OUT}sealwork-demo${DRY ? '-dry' : ''}.mp4`;
 ff(['-i', oneX, '-filter_complex',
   `[0:v]setpts=PTS/${SPEED},fps=${FPS},fade=t=in:st=0:d=0.5,fade=t=out:st=${(T - 0.9).toFixed(3)}:d=0.9[v];` +
   `[0:a]atempo=${SPEED},afade=t=in:st=0:d=0.2,afade=t=out:st=${(T - 0.9).toFixed(3)}:d=0.9[a]`,
   '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
-  '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', final]);
+  '-c:a', 'aac', '-b:a', '192k', '-t', T.toFixed(3), '-movflags', '+faststart', final]);
 console.log(`\n${final}  ${T.toFixed(1)}s at ${SPEED}x`);

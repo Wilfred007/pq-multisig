@@ -254,13 +254,18 @@ try {
   await scene('04-treasury', async () => {
     await scrollTop(900);
     await tap(nav('treasury'), { scroll: false });
-    await at(4.6);
-    await scrollToEl($('#stats .stat:nth-child(4)'), 'center', 1200);
-    await at(8.2);
-    await scrollToEl($('#owners'), 'center', 1200);
+    await at(5.2);
+    await scrollToEl($('#stats .stat:nth-child(3)'), 'center', 1200);
+    await at(8.4);
+    await scrollToEl($('#stats .stat:nth-child(4)'), 'center', 900);
   });
 
-  await scene('05-small-propose', async () => {
+  await scene('05-owners', async () => {
+    await at(0.3);
+    await scrollToEl($('#owners'), 'center', 1300);
+  });
+
+  await scene('06-small-propose', async () => {
     await scrollTop(700);
     await tap(nav('proposals'), { scroll: false });
     await sleep(400);
@@ -271,18 +276,18 @@ try {
     await txTap($('#propose-form button[type=submit]'));
   });
 
-  await scene('06-small-confirm', async () => {
+  await scene('07-small-confirm', async () => {
     await actAs('Bob');
     await scrollToEl(topCard(), 'center', 900);
     await txTap(cardBtn('confirm'));
   });
 
-  await scene('07-small-execute', async () => {
+  await scene('08-small-execute', async () => {
     await scrollToEl(topCard(), 'center', 400);
     await txTap(cardBtn('execute'));
   });
 
-  await scene('08-large-propose', async () => {
+  await scene('09-large-propose', async () => {
     await actAs('Alice');
     await type($('#propose-form [name=amount]'), '0.3', 160);
     await scrollToEl($('#tier-preview'), 'center', 700);
@@ -290,27 +295,27 @@ try {
     await txTap($('#propose-form button[type=submit]'));
   });
 
-  await scene('09-large-confirm', async () => {
+  await scene('10-large-confirm', async () => {
     await actAs('Bob');
     await scrollToEl(topCard(), 'center', 900);
     await txTap(cardBtn('confirm'));
   });
 
-  await scene('10-try-without-pq', async () => {
+  await scene('11-try-without-pq', async () => {
     await scrollToEl(topCard(), 'center', 400);
     await at(1.6);
     const btn = cardBtn('nopq');
     if ((await btn.count()) > 0) await tap(btn);
   });
 
-  await scene('11-drill-intro', async () => {
+  await scene('12-drill-intro', async () => {
     await scrollTop(800);
     await tap(nav('drill'), { scroll: false });
     await at(4.8);
     await scrollToEl($('#attack'), 'center', 1200);
   });
 
-  await scene('12-drill-run', async () => {
+  await scene('13-drill-run', async () => {
     await tap($('#attack'), { scroll: false });
     // follow the attack steps as they appear, until the score panel shows
     const deadline = now() + 25;
@@ -328,7 +333,7 @@ try {
     await scrollToEl($('#drill-score'), 'center', 1000);
   });
 
-  await scene('13-execute-pq', async () => {
+  await scene('14-execute-pq', async () => {
     await scrollTop(700);
     await tap(nav('proposals'), { scroll: false });
     await sleep(500);
@@ -337,13 +342,53 @@ try {
     await txTap(cardBtn('execute'));
   });
 
-  await scene('14-history', async () => {
+  await scene('15-activity', async () => {
+    await scrollTop(700);
+    await tap(nav('activity'), { scroll: false });
+    await sleep(600);
+    // the ML-DSA-87 signing line ("🔐 Bob signed digest …")
+    const sig = page.locator('#log li', { hasText: 'ML-DSA-87' }).first();
+    if ((await sig.count()) > 0) await scrollToEl(sig, 'center', 1100);
+  });
+
+  await scene('16-history', async () => {
+    await scrollTop(700);
+    await tap(nav('proposals'), { scroll: false });
+    await sleep(500);
     await scrollToEl(topCard(), 'center', 900);
-    await at(5.6);
+    await at(6.2);
     await scrollToEl(page.locator('#proposals .prop').nth(1), 'center', 1100);
   });
 
-  await scene('15-closing', async () => {
+  await scene('17-critical-propose', async () => {
+    await actAs('Alice');
+    await tap($('#kind-seg button[data-kind="admin"]'));
+    await page.selectOption('#propose-form [name=adminFn]', 'setTimelock');
+    await sleep(300);
+    await type($('#propose-form [name=arg1]'), '240', 170);
+    await scrollToEl($('#tier-preview'), 'center', 700);
+    await human(800, 1000);
+    await txTap($('#propose-form button[type=submit]'));
+  });
+
+  await scene('18-critical-confirm', async () => {
+    await actAs('Bob');
+    await scrollToEl(topCard(), 'center', 900);
+    await txTap(cardBtn('confirm'));
+  });
+
+  await scene('19-critical-early', async () => {
+    await scrollToEl(topCard(), 'center', 400);
+    await at(0.9);
+    const btn = cardBtn('execute');
+    if ((await btn.count()) > 0) {
+      await tap(btn, { click: !DRY });
+      // the contract refuses (TimelockActive) at the simulation step: nothing is sent
+      if (!DRY) await page.waitForFunction(() => !document.body.classList.contains('busy'), null, { timeout: 30000 });
+    }
+  });
+
+  await scene('20-closing', async () => {
     await page.evaluate(() => {
       const el = document.createElement('div');
       el.id = '__closing';
@@ -376,8 +421,8 @@ try {
     await at(1.0);
   });
 
-  // a little tail so the final fade has frames
-  await sleep(1200);
+  // tail: the closing card keeps breathing (the edit can hold it longer to land on the target length)
+  await sleep(12000);
 } catch (e) {
   console.error(`\nRECORDING STOPPED: ${e.message}`);
   timeline.error = e.message;
