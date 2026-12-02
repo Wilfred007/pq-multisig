@@ -285,3 +285,9 @@ a { color: inherit; }
   .who-meta { text-align: left; font-size: 11.5px; }
   .lede { margin-left: 0; }
 }
+
+/* pending transaction lock + on-chain execution badge */
+.pending { display: inline-flex; align-items: center; font-size: 13px; color: var(--cyan); padding: 7px 4px; }
+.pq-ok { color: var(--green); font-weight: 500; }
+.prop .d a { color: var(--cyan); text-decoration: none; }
+body.busy .btn[disabled] { cursor: progress; }

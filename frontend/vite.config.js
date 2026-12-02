@@ -52,7 +52,7 @@ function devAccounts() {
             pq: readPqKey(file),
           }));
         res.setHeader('content-type', 'application/json');
-        res.end(JSON.stringify({ wallet: env.WALLET || null, accounts }));
+        res.end(JSON.stringify({ wallet: env.WALLET || null, walletBlock: env.WALLET_BLOCK || null, accounts }));
       });
     },
   };

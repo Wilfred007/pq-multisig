@@ -151,6 +151,9 @@ async function loadDevAccounts() {
         kind: 'dev',
       });
     }
+    if (j.wallet && isAddress(j.wallet)) {
+      state.devWallet = { address: j.wallet, block: j.walletBlock ? BigInt(j.walletBlock) : null };
+    }
     return j.wallet;
   } catch {
     return null;
@@ -249,6 +252,9 @@ async function renderWho() {
 async function setWallet(addr) {
   if (!isAddress(addr)) return toast('Not a valid address', true);
   state.wallet = getAddress(addr);
+  // The event history scan starts at the deploy block; we only know it for the .env wallet.
+  state.walletBlock = state.devWallet && getAddress(state.devWallet.address) === state.wallet ? state.devWallet.block : null;
+  resetEvents();
   $('#wallet-input').value = state.wallet;
   store.set('pqms.wallet', state.wallet);
   await refresh();
@@ -300,20 +306,65 @@ async function loadInfo() {
   state.info = { owners, threshold, small, daily, remaining, delay, count, balance };
 }
 
+// On-chain history: the tier a proposal was created / executed under, read from the contract's
+// Proposed and Executed events. tierOf() uses TODAY's limits, so it can't answer that for past
+// proposals. The testnet RPC serves at most 10,000 blocks per log query, so scan in chunks and
+// remember how far we got.
+const LOG_CHUNK = 9_999n;
+function resetEvents() {
+  state.events = { scannedTo: 0n, executed: new Map(), proposed: new Map() };
+}
+resetEvents();
+
+async function loadEvents() {
+  if (!state.walletBlock) return;
+  const head = await pub.getBlockNumber();
+  let from = state.events.scannedTo ? state.events.scannedTo + 1n : state.walletBlock;
+  while (from <= head) {
+    const to = from + LOG_CHUNK > head ? head : from + LOG_CHUNK;
+    const logs = await pub.getContractEvents({ address: state.wallet, abi, fromBlock: from, toBlock: to });
+    for (const l of logs) {
+      const key = String(l.args.id);
+      if (l.eventName === 'Proposed') state.events.proposed.set(key, Number(l.args.tier));
+      if (l.eventName === 'Executed') {
+        state.events.executed.set(key, {
+          tier: Number(l.args.tier),
+          pqVerified: l.args.pqVerified,
+          pqSigner: l.args.pqSigner,
+          hash: l.transactionHash,
+        });
+      }
+    }
+    state.events.scannedTo = to;
+    from = to + 1n;
+  }
+}
+
 async function loadProposals() {
   const { count, owners } = state.info;
   const ids = [];
   for (let i = Number(count) - 1; i >= 0 && ids.length < 25; i--) ids.push(BigInt(i));
+  try {
+    await loadEvents();
+  } catch {
+    /* history is a nicety: fall back to current-rules tiers */
+  }
   state.proposals = await Promise.all(
     ids.map(async (id) => {
-      const [p, tier, n, ...conf] = await Promise.all([
+      const [p, tierNow, n, ...conf] = await Promise.all([
         read('getProposal', [id]),
         read('tierOf', [id]),
         read('confirmationCount', [id]),
         ...owners.map((o) => read('confirmed', [id, o])),
       ]);
       const confirmedBy = Object.fromEntries(owners.map((o, i) => [o, conf[i]]));
-      return { id, ...p, tier: Number(tier), n, confirmedBy };
+      const ran = state.events.executed.get(String(id));
+      // Executed: the tier it actually ran under. Cancelled: the tier it was proposed as.
+      // Open: today's rules decide what it will need, so use tierOf().
+      let tier = Number(tierNow);
+      if (p.executed && ran) tier = ran.tier;
+      else if (p.cancelled && state.events.proposed.has(String(id))) tier = state.events.proposed.get(String(id));
+      return { id, ...p, tier, tierNow: Number(tierNow), n, confirmedBy, ran };
     }),
   );
 }
@@ -347,7 +398,11 @@ function describe(p) {
 
 function statusOf(p) {
   const i = state.info;
-  if (p.executed) return 'Executed';
+  if (p.executed) {
+    if (!p.ran) return 'Executed';
+    const how = p.ran.pqVerified ? `<span class="pq-ok">✓ ML-DSA-87 verified on chain</span>` : 'ECDSA approvals only';
+    return `Executed · ${how} · <a href="#" data-copy="${p.ran.hash}" title="copy tx hash">${short(p.ran.hash)}</a>`;
+  }
   if (p.cancelled) return 'Cancelled';
   if (p.n < i.threshold) return `Waiting for approvals`;
   if (p.tier === 2) {
@@ -371,13 +426,17 @@ function renderProposals() {
       const { t, d } = describe(p);
       const dots = state.info.owners.map((o) => `<i class="${p.confirmedBy[o] ? 'on' : ''}" title="${o}"></i>`).join('');
       const mine = me && p.confirmedBy[me.address];
-      const acts = !open || !isOwner ? '' : [
+      const pendingHere = state.pending && state.pending.id === p.id;
+      const lock = state.pending ? ' disabled' : '';
+      const acts = !open || !isOwner ? '' : pendingHere
+        ? `<span class="pending"><span class="spin"></span>${esc(state.pending.label)}…</span>`
+        : [
         mine ? `<button class="btn sm ghost" data-a="revoke">Revoke</button>` : `<button class="btn sm" data-a="confirm">Confirm</button>`,
         p.tier === 2 && !p.queuedAt && p.n >= state.info.threshold ? `<button class="btn sm" data-a="queue">Queue</button>` : '',
         p.n >= state.info.threshold ? `<button class="btn sm primary" data-a="execute">Execute${p.tier ? ' + PQ' : ''}</button>` : '',
         p.tier && p.n >= state.info.threshold ? `<button class="btn sm danger" data-a="nopq">Try without PQ</button>` : '',
         `<button class="btn sm ghost" data-a="cancel">Cancel</button>`,
-      ].join('');
+      ].join('').replaceAll('<button ', `<button${lock} `);
       return `<div class="prop ${open ? '' : 'closed'}" data-id="${p.id}">
         <div><div class="id">#${p.id}</div><span class="tier ${TIER[p.tier]}">${TIER[p.tier]}</span></div>
         <div class="what"><div class="t">${t}</div><div class="d">${esc(d)}</div>
@@ -413,8 +472,28 @@ async function refresh() {
 
 // ------------------------------------------------------------- transactions
 
-async function send(label, request) {
+// One transaction at a time. Every action button is disabled from the click until the chain
+// confirms AND the page has re-read the contract, so a double-click can't re-submit an action
+// that already went through (which the contract would refuse, e.g. with ProposalClosed).
+function setPending(pending) {
+  state.pending = pending;
+  document.body.classList.toggle('busy', Boolean(pending));
+  document.querySelectorAll('#propose-form button[type=submit], #deposit-form button[type=submit]').forEach((b) => {
+    b.disabled = Boolean(pending);
+  });
+  renderProposals();
+}
+
+function guardPending() {
+  if (!state.pending) return false;
+  toast(`Wait: "${state.pending.label}" is still confirming`, true);
+  return true;
+}
+
+async function send(label, request, id = null) {
+  if (guardPending()) return;
   const a = cur();
+  setPending({ label, id });
   const li = log(`<span class="spin"></span>${esc(a.label)}: ${esc(label)}…`);
   try {
     const hash = await request();
@@ -431,25 +510,29 @@ async function send(label, request) {
     li.innerHTML = `<span class="time">${new Date().toLocaleTimeString()}</span>✗ ${esc(a.label)}: ${esc(label)}: ${esc(text)}`;
     toast(text, true);
   } finally {
-    refresh();
+    // Re-read the contract BEFORE unlocking, so the buttons come back with the new state.
+    await refresh();
+    setPending(null);
   }
 }
 
-$('#log').addEventListener('click', (e) => {
+function copyHash(e) {
   const c = e.target.closest('[data-copy]');
-  if (!c) return;
+  if (!c) return false;
   e.preventDefault();
   navigator.clipboard?.writeText(c.dataset.copy);
   toast('Transaction hash copied');
-});
+  return true;
+}
+$('#log').addEventListener('click', copyHash);
 
-function write(label, functionName, args = [], value = 0n) {
+function write(label, functionName, args = [], value = 0n, id = null) {
   const a = cur();
   if (!a) return toast('Pick an account first', true);
   return send(label, async () => {
     const { request } = await pub.simulateContract({ address: state.wallet, abi, functionName, args, value, account: a.account });
     return a.client.writeContract(request);
-  });
+  }, id);
 }
 
 function pqArgsFor(p, preferred) {
@@ -464,7 +547,7 @@ async function execute(p, { withoutPQ = false } = {}) {
   const smallInBudget = p.tier === 0 && p.value <= i.remaining;
   if (withoutPQ || smallInBudget) {
     if (withoutPQ) return simulateOnly(`Execute #${p.id} without a PQ signature`, 'execute', [p.id, zeroAddress, '0x', '0x']);
-    return write(`Execute #${p.id}`, 'execute', [p.id, zeroAddress, '0x', '0x']);
+    return write(`Execute #${p.id}`, 'execute', [p.id, zeroAddress, '0x', '0x'], 0n, p.id);
   }
   const signer = pqArgsFor(p, a);
   if (!signer) return toast('No confirming owner with a loaded PQ key', true);
@@ -472,7 +555,7 @@ async function execute(p, { withoutPQ = false } = {}) {
   const t0 = performance.now();
   const sig = mldsa87.sign(hexToBytes(signer.pq.secretKey), hexToBytes(digest));
   log(`🔐 ${esc(signer.label)} signed digest <code>${short(digest)}</code> with ML-DSA-87 (${sig.length} bytes, ${Math.round(performance.now() - t0)} ms)`);
-  return write(`Execute #${p.id} with ${signer.label}'s PQ signature`, 'execute', [p.id, signer.address, signer.pq.publicKey, bytesToHex(sig)]);
+  return write(`Execute #${p.id} with ${signer.label}'s PQ signature`, 'execute', [p.id, signer.address, signer.pq.publicKey, bytesToHex(sig)], 0n, p.id);
 }
 
 async function simulateOnly(label, functionName, args, account = cur()?.account) {
@@ -489,15 +572,18 @@ async function simulateOnly(label, functionName, args, account = cur()?.account)
 }
 
 $('#proposals').addEventListener('click', (e) => {
+  if (copyHash(e)) return;
   const b = e.target.closest('button[data-a]');
-  if (!b) return;
+  if (!b || b.disabled) return;
+  const act = b.dataset.a;
+  // "Try without PQ" is a read-only simulation; everything else sends a transaction.
+  if (act !== 'nopq' && guardPending()) return;
   const id = BigInt(b.closest('.prop').dataset.id);
   const p = state.proposals.find((x) => x.id === id);
-  const act = b.dataset.a;
-  if (act === 'confirm') write(`Confirm #${id}`, 'confirm', [id]);
-  if (act === 'revoke') write(`Revoke #${id}`, 'revoke', [id]);
-  if (act === 'cancel') write(`Cancel #${id}`, 'cancel', [id]);
-  if (act === 'queue') write(`Queue #${id}`, 'queue', [id]);
+  if (act === 'confirm') write(`Confirm #${id}`, 'confirm', [id], 0n, id);
+  if (act === 'revoke') write(`Revoke #${id}`, 'revoke', [id], 0n, id);
+  if (act === 'cancel') write(`Cancel #${id}`, 'cancel', [id], 0n, id);
+  if (act === 'queue') write(`Queue #${id}`, 'queue', [id], 0n, id);
   if (act === 'execute') execute(p);
   if (act === 'nopq') execute(p, { withoutPQ: true });
 });
