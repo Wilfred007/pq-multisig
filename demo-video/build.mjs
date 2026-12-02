@@ -17,12 +17,18 @@ const OUT = new URL('./out/', import.meta.url).pathname;
 const AUDIO_DIR = (args.includes('--audio') ? args[args.indexOf('--audio') + 1] : `${OUT}audio/tts`).replace(/\/?$/, '/');
 const SPEED = 1.1;
 const FPS = 30;
-const PAD = 0.45;
-const WAIT_MAX_OUT = 1.4;
+const PAD_OUT = 0.25; // pause kept after each line in the edit
+const WAIT_MAX_OUT = 0.75; // a block wait never takes more than this on screen (at 1x)
+const SETTLE = 0.65; // real frames kept after a confirmed transaction
+// what the recorder used when it paced the scenes
+const REC_PAD = 0.45;
+const REC_WAIT_MAX_OUT = 1.4;
 const WAIT_MIN_FACTOR = 3;
 
 const script = JSON.parse(readFileSync(new URL('./script.json', import.meta.url)));
 const timeline = JSON.parse(readFileSync(`${OUT}${DRY ? 'timeline-dry' : 'timeline'}.json`));
+// narration lengths the recording was paced to
+const recDurations = JSON.parse(readFileSync(`${timeline.audioDir.replace(/\/?$/, '/')}durations.json`));
 const ff = (a) => execFileSync('ffmpeg', ['-y', '-v', 'error', ...a], { stdio: ['ignore', 'inherit', 'inherit'] });
 const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
 
@@ -138,14 +144,40 @@ for (const sc of script.scenes) {
   }
   if (rec.E > t) pieces.push({ a: t, b: rec.E, f: 1 });
 
+  // Scenes that were only held on screen for the narration (no action ran past the line)
+  // are trimmed to the CURRENT clip + PAD_OUT, so a shorter voice gives a tighter scene.
+  const dRec = recDurations[sc.id];
+  const recOnScreen = (rec.E - rec.S) - rec.waits.reduce((n, [a, b]) => n + (b - a) - Math.min((b - a) / WAIT_MIN_FACTOR, REC_WAIT_MAX_OUT), 0);
+  const speechBound = dRec != null && recOnScreen <= dRec + REC_PAD + 0.08;
+
   let outT = 0;
-  const waitsOut = [];
+  let waitsOut = [];
   for (const p of pieces) {
     const len = (p.b - p.a) / p.f;
     if (p.wait) waitsOut.push([outT, outT + len]);
     outT += len;
   }
-  const freeze = Math.max(0, d + PAD - outT);
+  if (speechBound) {
+    const lastWaitEnd = waitsOut.length ? waitsOut[waitsOut.length - 1][1] + SETTLE : 0;
+    const L = Math.max(d + PAD_OUT, lastWaitEnd);
+    if (outT > L) {
+      // cut the pieces at output time L
+      let acc = 0;
+      for (let i = 0; i < pieces.length; i++) {
+        const len = (pieces[i].b - pieces[i].a) / pieces[i].f;
+        if (acc + len >= L) {
+          pieces[i].b = pieces[i].a + (L - acc) * pieces[i].f;
+          pieces.length = i + 1;
+          break;
+        }
+        acc += len;
+      }
+      rec.E = pieces[pieces.length - 1].b;
+      waitsOut = waitsOut.filter(([a]) => a < L).map(([a, b]) => [a, Math.min(b, L)]);
+      outT = L;
+    }
+  }
+  const freeze = Math.max(0, d + PAD_OUT - outT);
   const segLen = outT + freeze;
 
   // captions spread over the narration, by length
