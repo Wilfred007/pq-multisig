@@ -1,4 +1,4 @@
-// Records the Sealwork demo from the real app: phone-shaped viewport, real testnet transactions.
+// Records the Gildado Labs demo from the real app: phone-shaped viewport, real testnet transactions.
 //
 //   node record.mjs                 real run (needs open EVM windows for Alice and Bob)
 //   node record.mjs --dry           rehearsal: same flow, no transactions are sent
@@ -407,11 +407,11 @@ try {
           #__closing .c-thanks{font-size:24px;font-weight:600;margin:0 0 26px;background:linear-gradient(100deg,#12c8ff,#3a8dff 45%,#a46bff);
             -webkit-background-clip:text;background-clip:text;color:transparent}
         </style>
-        <div class="r"><div class="product"><span class="product-dot"></span>Sealwork <span class="product-by">by LayiLabs</span></div></div>
+        <div class="r"><div class="product"><span class="product-dot"></span>Gildado Labs</div></div>
         <p class="r c-problem">Keeps team treasuries safe when quantum computers break today's wallet keys.</p>
         <h1 class="r c-tag"><b>Quantum-safe</b> treasury.<br><b>Multisig</b> that holds.</h1>
         <p class="r c-thanks">Thank you for watching.</p>
-        <div class="r"><span class="pill handle">@layilabs</span></div>`;
+        <div class="r"><span class="pill handle">Gildado Labs</span></div>`;
       document.body.append(el);
       requestAnimationFrame(() => el.classList.add('show'));
       const rows = el.querySelectorAll('.r');

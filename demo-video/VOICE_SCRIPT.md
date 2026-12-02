@@ -11,16 +11,16 @@ The video is exactly **2:50** (exported at 1.1×). Record **one file per line**,
 **Then put all files in one folder and run:**
 
 ```bash
-cd ~/Documents/pq-multisig/demo-video && node voice.mjs ~/Desktop/sealwork-voice && node build.mjs --audio out/audio/voice
+cd ~/Documents/pq-multisig/demo-video && node voice.mjs ~/Desktop/gildado-voice && node build.mjs --audio out/audio/voice
 ```
 
-That rebuilds `out/sealwork-demo.mp4` with your voice. For frame-perfect pacing to your exact timing, a fresh recording can be paced to your clips: `node record.mjs --audio out/audio/voice` (needs open EVM windows), then the same build command.
+That rebuilds `out/gildado-labs-demo.mp4` with your voice. For frame-perfect pacing to your exact timing, a fresh recording can be paced to your clips: `node record.mjs --audio out/audio/voice` (needs open EVM windows), then the same build command.
 
 | File | Target | Say |
 |---|---|---|
-| `01-intro.m4a` | 6.0 s | Hi, my name is Wilfred, and this is my project submission for the hackathon. It is called Sealwork. |
+| `01-intro.m4a` | 6.5 s | Hi, my name is Wilfred, and this is my project submission for the hackathon. It is called Gildado Labs. |
 | `02-problem.m4a` | 11.7 s | Almost every crypto treasury, including multisig wallets, is protected by E-C-D-S-A keys. On Q-Day, quantum computers can break those keys, and an attacker could empty the treasury. |
-| `03-solution.m4a` | 13.6 s | Sealwork is a multisig treasury on QoreChain ("Core Chain") that splits actions by risk. Small payments need two of three owners. Large transfers also need an M-L-D-S-A eighty-seven post-quantum signature, and wallet changes add a timelock. |
+| `03-solution.m4a` | 13.9 s | Gildado Labs is a multisig treasury on QoreChain ("Core Chain") that splits actions by risk. Small payments need two of three owners. Large transfers also need an M-L-D-S-A eighty-seven post-quantum signature, and wallet changes add a timelock. |
 | `04-treasury.m4a` | 9.8 s | This is a live, two-of-three treasury on the QoreChain ("Core Chain") testnet. Everything here is read straight from the contract: the balance, the limits, and today's spending budget. |
 | `05-owners.m4a` | 10.5 s | Each owner has two keys: an everyday wallet key, and an M-L-D-S-A eighty-seven key, registered with the treasury. Only those registered quantum keys can approve the risky actions. |
 | `06-small-propose.m4a` | 7.2 s | Let's start with a small payment. Alice proposes sending a little to Carol, and the app already knows it only needs owner approvals. |
@@ -37,6 +37,6 @@ That rebuilds `out/sealwork-demo.mp4` with your voice. For frame-perfect pacing 
 | `17-critical-propose.m4a` | 6.9 s | Changing the wallet itself is the most sensitive action. Alice proposes a new timelock, and the app marks it as critical. |
 | `18-critical-confirm.m4a` | 3.2 s | Bob approves it, and a five-minute countdown starts. |
 | `19-critical-early.m4a` | 8.4 s | Even with a valid quantum signature, executing it early is refused. That gives the other owners time to spot a bad change, and cancel it. |
-| `20-closing.m4a` | 8.4 s | Sealwork keeps team treasuries safe, even after Q-Day. Quantum-safe treasury. Multisig that holds. Thank you for watching. |
+| `20-closing.m4a` | 8.8 s | Gildado Labs keeps team treasuries safe, even after Q-Day. Quantum-safe treasury. Multisig that holds. Thank you for watching. |
 
-**Pronunciation:** QoreChain = "Core Chain" · ECDSA = "E-C-D-S-A" · ML-DSA-87 = "M-L-D-S-A eighty-seven" · Q-Day = "Q Day".
+**Pronunciation:** Gildado = "gil-DAH-doh" · QoreChain = "Core Chain" · ECDSA = "E-C-D-S-A" · ML-DSA-87 = "M-L-D-S-A eighty-seven" · Q-Day = "Q Day".

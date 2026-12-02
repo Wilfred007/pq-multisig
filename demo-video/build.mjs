@@ -5,7 +5,7 @@
 //   node build.mjs --audio <dir>    uses your own clips: <dir>/<scene-id>.wav|.m4a|.mp3 (see VOICE_SCRIPT.md)
 //   node build.mjs --dry            edits the rehearsal recording (out/raw-dry.mp4)
 //
-// Output: out/sealwork-demo.mp4 (1080x1920, 1.1x) and out/sealwork-demo-1x.mp4
+// Output: out/gildado-labs-demo.mp4 (1080x1920, 1.1x) and out/gildado-labs-demo-1x.mp4
 
 import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
@@ -17,8 +17,8 @@ const OUT = new URL('./out/', import.meta.url).pathname;
 const AUDIO_DIR = (args.includes('--audio') ? args[args.indexOf('--audio') + 1] : `${OUT}audio/tts`).replace(/\/?$/, '/');
 const SPEED = 1.1;
 const FPS = 30;
-const PAD_OUT = 0.25; // pause kept after each line in the edit
-const WAIT_MAX_OUT = 0.75; // a block wait never takes more than this on screen (at 1x)
+const PAD_OUT = 0.22; // pause kept after each line in the edit
+const WAIT_MAX_OUT = 0.6; // a block wait never takes more than this on screen (at 1x)
 const SETTLE = 0.65; // real frames kept after a confirmed transaction
 // what the recorder used when it paced the scenes
 const REC_PAD = 0.45;
@@ -42,7 +42,7 @@ function audioFor(id) {
 
 // ---------------------------------------------------------------- captions
 
-const HL = ['Sealwork', 'ECDSA', 'ML-DSA-87', 'Q-Day', 'post-quantum', 'QoreChain', 'two of three', 'two-of-three', 'refuses', 'blocked'];
+const HL = ['Gildado Labs', 'ECDSA', 'ML-DSA-87', 'Q-Day', 'post-quantum', 'QoreChain', 'two of three', 'two-of-three', 'refuses', 'blocked'];
 
 function chunk(text) {
   const words = (s) => s.trim().split(/\s+/).filter(Boolean);
@@ -260,11 +260,11 @@ for (const p of plans) {
 
 const listFile = `${SEGS}list.txt`;
 writeFileSync(listFile, list.join('\n') + '\n');
-const oneX = `${OUT}sealwork-demo${DRY ? '-dry' : ''}-1x.mp4`;
+const oneX = `${OUT}gildado-labs-demo${DRY ? '-dry' : ''}-1x.mp4`;
 ff(['-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', oneX]);
 
 const T = TARGET || probe(oneX) / SPEED;
-const final = `${OUT}sealwork-demo${DRY ? '-dry' : ''}.mp4`;
+const final = `${OUT}gildado-labs-demo${DRY ? '-dry' : ''}.mp4`;
 ff(['-i', oneX, '-filter_complex',
   `[0:v]setpts=PTS/${SPEED},fps=${FPS},fade=t=in:st=0:d=0.5,fade=t=out:st=${(T - 0.9).toFixed(3)}:d=0.9[v];` +
   `[0:a]atempo=${SPEED},afade=t=in:st=0:d=0.2,afade=t=out:st=${(T - 0.9).toFixed(3)}:d=0.9[a]`,

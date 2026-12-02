@@ -1,4 +1,4 @@
-// Dotted, slowly-breathing particle orbs in the LayiLabs style (cyan -> violet).
+// Dotted, slowly-breathing particle orbs in the Gildado Labs style (cyan -> violet).
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function orb(canvas, { seed = 0, rings = 46, perRing = 90, speed = 1 } = {}) {

@@ -5,8 +5,8 @@
   "scenes": [
     {
       "id": "01-intro",
-      "caption": "Hi, my name is Wilfred, and this is my project submission for the hackathon. It is called Sealwork.",
-      "speech": "Hi, my name is Wilfred, and this is my project submission for the hackathon. It is called Sealwork."
+      "caption": "Hi, my name is Wilfred, and this is my project submission for the hackathon. It is called Gildado Labs.",
+      "speech": "Hi, my name is Wilfred, and this is my project submission for the hackathon. It is called Gildado Labs."
     },
     {
       "id": "02-problem",
@@ -15,8 +15,8 @@
     },
     {
       "id": "03-solution",
-      "caption": "Sealwork is a multisig treasury on QoreChain that splits actions by risk. Small payments need two of three owners. Large transfers also need an ML-DSA-87 post-quantum signature, and wallet changes add a timelock.",
-      "speech": "Sealwork is a multisig treasury on Core Chain that splits actions by risk. Small payments need two of three owners. Large transfers also need an M L D S A eighty-seven post-quantum signature, and wallet changes add a timelock."
+      "caption": "Gildado Labs is a multisig treasury on QoreChain that splits actions by risk. Small payments need two of three owners. Large transfers also need an ML-DSA-87 post-quantum signature, and wallet changes add a timelock.",
+      "speech": "Gildado Labs is a multisig treasury on Core Chain that splits actions by risk. Small payments need two of three owners. Large transfers also need an M L D S A eighty-seven post-quantum signature, and wallet changes add a timelock."
     },
     {
       "id": "04-treasury",
@@ -101,7 +101,7 @@
     {
       "id": "20-closing",
       "caption": "",
-      "speech": "Sealwork keeps team treasuries safe, even after Q-Day. Quantum-safe treasury. Multisig that holds. Thank you for watching."
+      "speech": "Gildado Labs keeps team treasuries safe, even after Q-Day. Quantum-safe treasury. Multisig that holds. Thank you for watching."
     }
   ]
 }

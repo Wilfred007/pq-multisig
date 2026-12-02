@@ -1,4 +1,4 @@
-# PQMultisig: a quantum-safe treasury for QoreChain
+# Gildado Labs: a quantum-safe multisig treasury for QoreChain
 
 An M-of-N multisig whose **dangerous actions need a post-quantum signature**. Everyday small payments work
 like a normal multisig (ECDSA). Anything large, any contract call, and any change to the wallet itself
